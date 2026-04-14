@@ -1,0 +1,9 @@
+{
+  "name": "telephony-webhook-service",
+  "version": "1.0.0",
+  "description": "Standalone Twilio ↔ Retell webhook service",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "test": "tsx src/test.ts"
+  }
+}

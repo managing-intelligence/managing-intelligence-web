@@ -1,0 +1,79 @@
+You are a Replit coding agent. Build a standalone “telephony webhook service” that runs as its own deployable app, separate from any main website/app. It will be hosted independently (separate repo / separate deployment / separate domain or subdomain) and only handles Twilio ↔ Retell webhooks.
+
+GOAL
+- When someone calls my Twilio number, Twilio hits our webhook service.
+- The service responds with TwiML that routes the live call to Retell via SIP.
+- This service must be stateless and isolated from the main website.
+
+ARCHITECTURE REQUIREMENTS
+- Create a separate project (not a plugin inside a larger website).
+- No database required.
+- No frontend required.
+- Designed for deployment as a small web service (e.g., Render/Fly/Cloud Run/Replit Deployments/Vercel serverless where applicable).
+- Include CORS off (not needed) and keep surface area minimal.
+
+TECH CHOICES
+- Use Node.js + Express (preferred). Implement fully in Node.
+- Use TypeScript if it doesn’t slow you down; otherwise JS is fine.
+
+ENDPOINTS
+1) POST /twilio/voice
+- Parse application/x-www-form-urlencoded
+- Return TwiML XML (Content-Type: text/xml)
+- TwiML must:
+  - <Connect><Sip>sip:sip.retellai.com</Sip></Connect>
+  - Use RETELL_SIP_URI env var (default sip:sip.retellai.com)
+  - Optional: if RETELL_SIP_URI missing, return fallback <Say> error message.
+
+2) POST /twilio/status
+- Parse form-encoded payload
+- Log: CallSid, CallStatus, From, To, Timestamp, Direction (if present)
+- Return 200 quickly.
+
+3) GET /health
+- Return JSON { ok: true }
+
+4) GET /
+- Return plain text describing what this service is and the endpoints.
+
+SECURITY
+- Optional Twilio signature validation:
+  - Env: TWILIO_AUTH_TOKEN
+  - If set, validate X-Twilio-Signature for /twilio/voice and /twilio/status.
+  - If not set, run but log a warning on startup.
+- Add a simple allowlist option:
+  - Env: TWILIO_ACCOUNT_SID (optional)
+  - If set, reject requests whose AccountSid doesn’t match.
+
+CONFIG (ENV VARS)
+- PORT (default 3000)
+- RETELL_SIP_URI (default "sip:sip.retellai.com")
+- TWILIO_AUTH_TOKEN (optional)
+- TWILIO_ACCOUNT_SID (optional)
+- BASE_URL (optional; for printing setup instructions)
+- LOG_LEVEL (optional)
+
+OPS / DEPLOYMENT
+- Provide:
+  - README with deployment notes for hosting this service separately from the main website
+  - .env.example
+  - Production start command
+  - Notes on setting a dedicated subdomain like: voicehooks.example.com
+- Add basic request logging + structured logs.
+- Add a simple rate limit (e.g., 60 req/min per IP) to reduce abuse.
+
+TWILIO CONSOLE SETUP (IN README)
+- Phone Number → Voice configuration:
+  - A CALL COMES IN: Webhook (HTTP POST) -> https://<public-url>/twilio/voice
+  - Call status changes: HTTP POST -> https://<public-url>/twilio/status
+
+TESTING
+- Include curl examples that POST form-encoded data to /twilio/voice and show the returned TwiML.
+- Add one minimal test that asserts /twilio/voice returns XML containing <Connect> and <Sip>.
+
+DELIVERABLES
+- Working code
+- README + .env.example
+- Keep it small, clear, production-lean.
+
+Start by generating the code directly.
